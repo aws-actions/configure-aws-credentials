@@ -61,7 +61,7 @@ export async function run() {
     const unsetCurrentCredentials = getBooleanInput('unset-current-credentials', { required: false });
     let disableRetry = getBooleanInput('disable-retry', { required: false });
     const specialCharacterWorkaround = getBooleanInput('special-characters-workaround', { required: false });
-    const useExistingCredentials = core.getInput('use-existing-credentials', { required: false });
+    const useExistingCredentials = getBooleanInput('use-existing-credentials', { required: false });
     let maxRetries = Number.parseInt(core.getInput('retry-max-attempts', { required: false })) || 12;
     const expectedAccountIds = core
       .getInput('allowed-account-ids', { required: false })

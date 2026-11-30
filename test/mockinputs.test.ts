@@ -91,6 +91,11 @@ const inputs = {
     'output-env-credentials': 'false',
     'output-credentials': 'true',
   },
+  USE_EXISTING_CREDENTIALS_FALSE_INPUTS: {
+    'aws-region': 'fake-region-1',
+    'use-existing-credentials': 'false',
+    'role-to-assume': 'arn:aws:iam::111111111111:role/MY-ROLE',
+  },
 };
 
 const envs = {
