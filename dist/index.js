@@ -78806,7 +78806,7 @@ async function run() {
     const unsetCurrentCredentials = getBooleanInput("unset-current-credentials", { required: false });
     let disableRetry = getBooleanInput("disable-retry", { required: false });
     const specialCharacterWorkaround = getBooleanInput("special-characters-workaround", { required: false });
-    const useExistingCredentials = getInput("use-existing-credentials", { required: false });
+    const useExistingCredentials = getBooleanInput("use-existing-credentials", { required: false });
     let maxRetries = Number.parseInt(getInput("retry-max-attempts", { required: false })) || 12;
     const expectedAccountIds = getInput("allowed-account-ids", { required: false }).split(",").map((s2) => s2.trim());
     const forceSkipOidc = getBooleanInput("force-skip-oidc", { required: false });
