@@ -46436,7 +46436,7 @@ var require_dist_cjs16 = __commonJS({
       Region: { type: "builtInParams", name: "region" },
       UseDualStack: { type: "builtInParams", name: "useDualstackEndpoint" }
     };
-    var version = "3.1174.0";
+    var version = "3.1178.0";
     var packageInfo = {
       version
     };
