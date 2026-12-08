@@ -11,6 +11,15 @@ if (!process.env.AWS_EXECUTION_ENV) {
   process.env.AWS_EXECUTION_ENV = 'GitHubActions';
 }
 
+// Bound how long a single STS request may take. Without throwOnRequestTimeout, the handler only logs a warning when
+// requestTimeout is exceeded, so a stalled request never rejects and retryAndBackoff cannot retry it.
+const STS_TIMEOUT_MS = 60_000;
+const STS_TIMEOUT_OPTIONS = {
+  connectionTimeout: STS_TIMEOUT_MS,
+  requestTimeout: STS_TIMEOUT_MS,
+  throwOnRequestTimeout: true,
+};
+
 export interface CredentialsClientProps {
   region?: string;
   proxyServer?: string;
@@ -22,7 +31,7 @@ export interface CredentialsClientProps {
 export class CredentialsClient {
   public region?: string;
   private _stsClient?: STSClient;
-  private readonly requestHandler?: NodeHttpHandler;
+  private readonly requestHandler: NodeHttpHandler;
   private readonly stsEndpoint?: string;
   private roleChaining?: boolean;
 
@@ -45,7 +54,10 @@ export class CredentialsClient {
       this.requestHandler = new NodeHttpHandler({
         httpsAgent: handler,
         httpAgent: handler,
+        ...STS_TIMEOUT_OPTIONS,
       });
+    } else {
+      this.requestHandler = new NodeHttpHandler(STS_TIMEOUT_OPTIONS);
     }
     if (props.stsEndpoint) {
       this.stsEndpoint = props.stsEndpoint;
@@ -68,7 +80,7 @@ export class CredentialsClient {
       customUserAgent: buildCustomUserAgent(),
       ...(this.region !== undefined && { region: this.region }),
       ...(this.stsEndpoint !== undefined && { endpoint: this.stsEndpoint }),
-      ...(this.requestHandler !== undefined && { requestHandler: this.requestHandler }),
+      requestHandler: this.requestHandler,
       ...(credentials !== undefined && { credentials }),
     });
   }
@@ -114,7 +126,7 @@ export class CredentialsClient {
       clientConfig: {
         ...(this.region !== undefined && { region: this.region }),
         ...(this.stsEndpoint !== undefined && { endpoint: this.stsEndpoint }),
-        ...(this.requestHandler !== undefined && { requestHandler: this.requestHandler }),
+        requestHandler: this.requestHandler,
       },
     })();
   }
