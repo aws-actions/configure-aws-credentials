@@ -222,7 +222,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The following npm package may be included in this product:
 
- - @aws-sdk/client-sts@3.1179.0
+ - @aws-sdk/client-sts@3.1185.0
 
 This package contains the following license:
 
@@ -432,9 +432,9 @@ Apache License
 
 The following npm packages may be included in this product:
 
- - @aws-sdk/signature-v4-multi-region@3.996.52
- - @smithy/core@3.41.1
- - @smithy/types@4.20.0
+ - @aws-sdk/signature-v4-multi-region@3.996.53
+ - @smithy/core@3.42.0
+ - @smithy/types@4.21.0
 
 These packages each contain the following license:
 
@@ -832,7 +832,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm package may be included in this product:
 
- - @aws-sdk/core@3.981.2
+ - @aws-sdk/core@3.981.4
 
 This package contains the following license:
 
@@ -1042,16 +1042,16 @@ Apache License
 
 The following npm packages may be included in this product:
 
- - @aws-sdk/credential-provider-env@3.972.86
- - @aws-sdk/credential-provider-ini@3.973.32
- - @aws-sdk/credential-provider-node@3.972.99
- - @aws-sdk/token-providers@3.1177.0
- - @aws-sdk/types@3.975.1
- - @aws-sdk/xml-builder@3.972.43
- - @smithy/credential-provider-imds@4.5.2
+ - @aws-sdk/credential-provider-env@3.972.88
+ - @aws-sdk/credential-provider-ini@3.973.35
+ - @aws-sdk/credential-provider-node@3.972.102
+ - @aws-sdk/token-providers@3.1188.0
+ - @aws-sdk/types@3.975.2
+ - @aws-sdk/xml-builder@3.972.45
+ - @smithy/credential-provider-imds@4.6.0
  - @smithy/fetch-http-handler@5.8.1
  - @smithy/node-http-handler@4.14.2
- - @smithy/signature-v4@5.7.5
+ - @smithy/signature-v4@5.7.6
 
 These packages each contain the following license:
 
@@ -1261,9 +1261,9 @@ Apache License
 
 The following npm packages may be included in this product:
 
- - @aws-sdk/credential-provider-process@3.972.86
- - @aws-sdk/credential-provider-sso@3.973.30
- - @aws-sdk/credential-provider-web-identity@3.972.92
+ - @aws-sdk/credential-provider-process@3.972.88
+ - @aws-sdk/credential-provider-sso@3.973.32
+ - @aws-sdk/credential-provider-web-identity@3.972.94
 
 These packages each contain the following license:
 
@@ -1473,9 +1473,9 @@ Apache License
 
 The following npm packages may be included in this product:
 
- - @aws-sdk/credential-provider-http@3.972.88
- - @aws-sdk/credential-provider-login@3.972.94
- - @aws-sdk/nested-clients@3.998.5
+ - @aws-sdk/credential-provider-http@3.972.91
+ - @aws-sdk/credential-provider-login@3.972.96
+ - @aws-sdk/nested-clients@3.998.7
 
 These packages each contain the following license:
 
