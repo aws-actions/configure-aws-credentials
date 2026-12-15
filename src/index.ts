@@ -71,7 +71,10 @@ export async function run() {
     const noProxy = core.getInput('no-proxy', { required: false });
     const stsEndpoint = core.getInput('sts-endpoint', { required: false });
     const globalTimeout = Number.parseInt(core.getInput('action-timeout-s', { required: false })) || 0;
-    const stsTimeout = Number.parseInt(core.getInput('sts-timeout-ms', { required: false })) || 0;
+    const awsClientTimeout = Number.parseInt(core.getInput('aws-client-timeout-ms', { required: false })) || 0;
+    if (core.getInput('aws-client-timeout-ms') !== '') {
+      core.info(`Running with AWS client timeout of ${awsClientTimeout} ms.`);
+    }
 
     let timeoutId: NodeJS.Timeout | undefined;
     if (globalTimeout > 0) {
@@ -155,7 +158,7 @@ export async function run() {
       noProxy?: string;
       stsEndpoint?: string;
       roleChaining: boolean;
-      stsTimeout?: number;
+      awsClientTimeout?: number;
     } = {
       region,
       roleChaining,
@@ -163,7 +166,7 @@ export async function run() {
     if (proxyServer) clientProps.proxyServer = proxyServer;
     if (noProxy) clientProps.noProxy = noProxy;
     if (stsEndpoint) clientProps.stsEndpoint = stsEndpoint;
-    if (stsTimeout > 0) clientProps.stsTimeout = stsTimeout;
+    if (awsClientTimeout > 0) clientProps.awsClientTimeout = awsClientTimeout;
     const credentialsClient = new CredentialsClient(clientProps);
     let sourceAccountId: string;
     let webIdentityToken: string;

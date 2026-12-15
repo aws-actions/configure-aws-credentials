@@ -34,7 +34,7 @@ describe('CredentialsClient', {}, () => {
   });
 
   it('configures STS requests to time out and reject when no proxy is set', {}, async () => {
-    const client = new CredentialsClient({ region: 'eu-west-1', roleChaining: false, stsTimeout: 30000 });
+    const client = new CredentialsClient({ region: 'eu-west-1', roleChaining: false, awsClientTimeout: 30000 });
     // biome-ignore lint/suspicious/noExplicitAny: any required to read the private request handler
     const config = await (client as any).requestHandler.configProvider;
     expect(config).toMatchObject({ connectionTimeout: 30_000, requestTimeout: 30_000, throwOnRequestTimeout: true });
@@ -45,7 +45,7 @@ describe('CredentialsClient', {}, () => {
       region: 'eu-west-1',
       proxyServer: 'http://proxy.example.com:8080',
       roleChaining: false,
-      stsTimeout: 60000,
+      awsClientTimeout: 60000,
     });
     // biome-ignore lint/suspicious/noExplicitAny: any required to read the private request handler
     const config = await (client as any).requestHandler.configProvider;
@@ -53,7 +53,7 @@ describe('CredentialsClient', {}, () => {
   });
 
   it('passes the request handler to the STS client when timeout is set', {}, async () => {
-    const client = new CredentialsClient({ region: 'eu-west-1', roleChaining: false, stsTimeout: 60 });
+    const client = new CredentialsClient({ region: 'eu-west-1', roleChaining: false, awsClientTimeout: 120_000 });
     // biome-ignore lint/suspicious/noExplicitAny: any required to read the private request handler
     expect(client.stsClient.config.requestHandler).toBe((client as any).requestHandler);
   });
@@ -79,7 +79,7 @@ describe('CredentialsClient', {}, () => {
   });
 });
 
-describe('STS request timeout integration test', {}, () => {
+describe('STS client timeout integration test', {}, () => {
   let server: Server;
   let endpoint: string;
   const sockets = new Set<Socket>();
@@ -90,11 +90,18 @@ describe('STS request timeout integration test', {}, () => {
     server.on('connection', (socket) => sockets.add(socket));
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    // Provide fake env credentials so the stsClient can send something (instead of erroring cause it can't find any
+    // to send); validity doesn't matter
+    process.env.AWS_ACCESS_KEY_ID = 'AKIAINTEGTEST';
+    process.env.AWS_SECRET_ACCESS_KEY = 'integ-test-secret';
   });
 
   afterAll(async () => {
     for (const socket of sockets) socket.destroy();
     await new Promise((resolve) => server.close(resolve));
+    delete process.env.AWS_ACCESS_KEY_ID;
+    delete process.env.AWS_SECRET_ACCESS_KEY;
   });
 
   it('rejects a stalled STS request once the timeout elapses', { timeout: 15_000 }, async () => {
@@ -102,7 +109,7 @@ describe('STS request timeout integration test', {}, () => {
       region: 'eu-west-1',
       stsEndpoint: endpoint,
       roleChaining: false,
-      stsTimeout: 500,
+      awsClientTimeout: 500,
     });
 
     const started = Date.now();
