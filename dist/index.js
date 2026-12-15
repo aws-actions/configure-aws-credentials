@@ -77302,7 +77302,8 @@ function translateEnvVariables() {
     "SPECIAL_CHARACTERS_WORKAROUND",
     "USE_EXISTING_CREDENTIALS",
     "NO_PROXY",
-    "OVERWRITE_AWS_PROFILE"
+    "OVERWRITE_AWS_PROFILE",
+    "AWS_CLIENT_TIMEOUT_MS"
   ];
   if (process.env.HTTPS_PROXY) process.env.HTTP_PROXY = process.env.HTTPS_PROXY;
   for (const envVar of envVars) {
@@ -79020,6 +79021,14 @@ var CredentialsClient = class {
     if (props.region !== void 0) {
       this.region = props.region;
     }
+    let awsClientTimeoutOptions;
+    if (props.awsClientTimeout) {
+      awsClientTimeoutOptions = {
+        connectionTimeout: props.awsClientTimeout,
+        requestTimeout: props.awsClientTimeout,
+        throwOnRequestTimeout: true
+      };
+    }
     if (props.proxyServer) {
       info("Configuring proxy handler for STS client");
       maskProxyCredentials(props.proxyServer);
@@ -79034,8 +79043,13 @@ var CredentialsClient = class {
       const handler = new ProxyAgent2({ getProxyForUrl: getProxyForUrl2 });
       this.requestHandler = new import_node_http_handler5.NodeHttpHandler({
         httpsAgent: handler,
-        httpAgent: handler
+        httpAgent: handler,
+        ...awsClientTimeoutOptions
       });
+    } else {
+      if (awsClientTimeoutOptions !== void 0) {
+        this.requestHandler = new import_node_http_handler5.NodeHttpHandler({ ...awsClientTimeoutOptions });
+      }
     }
     if (props.stsEndpoint) {
       this.stsEndpoint = props.stsEndpoint;
@@ -79271,6 +79285,10 @@ async function run() {
     const noProxy = getInput("no-proxy", { required: false });
     const stsEndpoint = getInput("sts-endpoint", { required: false });
     const globalTimeout = Number.parseInt(getInput("action-timeout-s", { required: false })) || 0;
+    const awsClientTimeout = Number.parseInt(getInput("aws-client-timeout-ms", { required: false })) || 0;
+    if (getInput("aws-client-timeout-ms") !== "") {
+      info(`Running with AWS client timeout of ${awsClientTimeout} ms.`);
+    }
     let timeoutId;
     if (globalTimeout > 0) {
       info(`Setting a global timeout of ${globalTimeout} seconds for the action`);
@@ -79324,6 +79342,7 @@ async function run() {
     if (proxyServer) clientProps.proxyServer = proxyServer;
     if (noProxy) clientProps.noProxy = noProxy;
     if (stsEndpoint) clientProps.stsEndpoint = stsEndpoint;
+    if (awsClientTimeout > 0) clientProps.awsClientTimeout = awsClientTimeout;
     const credentialsClient = new CredentialsClient(clientProps);
     let sourceAccountId;
     let webIdentityToken;
