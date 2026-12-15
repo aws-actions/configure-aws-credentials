@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [6.3.3](https://github.com/aws-actions/configure-aws-credentials/compare/v6.3.2...v6.3.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* (optionally) time out stalled STS requests so they can be retried ([#2060](https://github.com/aws-actions/configure-aws-credentials/issues/2060)) ([3cd7547](https://github.com/aws-actions/configure-aws-credentials/commit/3cd7547a79688ba4a127b46d7c9c6d739d8a821f))
+
 ## [6.3.2](https://github.com/aws-actions/configure-aws-credentials/compare/v6.3.1...v6.3.2) (2026-11-30)
 
 
