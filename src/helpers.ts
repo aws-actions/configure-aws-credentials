@@ -55,6 +55,7 @@ export function translateEnvVariables() {
     'USE_EXISTING_CREDENTIALS',
     'NO_PROXY',
     'OVERWRITE_AWS_PROFILE',
+    'AWS_CLIENT_TIMEOUT_MS',
   ];
   // Treat HTTPS_PROXY as HTTP_PROXY. Precedence is HTTPS_PROXY > HTTP_PROXY
   if (process.env.HTTPS_PROXY) process.env.HTTP_PROXY = process.env.HTTPS_PROXY;

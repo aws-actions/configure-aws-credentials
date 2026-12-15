@@ -109,6 +109,9 @@ inputs:
   translate-env-variables:
     description: Whether to translate AWS environment variables to action inputs. Defaults to true. Translating environment variables automatically may cause unexpected behavior if you have other actions that set AWS environment variables.
     required: false
+  aws-client-timeout-ms:
+    description: A timeout in milliseconds for calls made through the STS client in the action. When the timeout is reached, an error is thrown, allowing the call to be retried (according to this action's retry behavior). Off by default. Can be helpful if your action runs are hanging.
+    required: false
 
 outputs:
   aws-account-id:

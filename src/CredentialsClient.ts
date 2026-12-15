@@ -17,6 +17,7 @@ export interface CredentialsClientProps {
   noProxy?: string;
   stsEndpoint?: string;
   roleChaining: boolean;
+  awsClientTimeout?: number;
 }
 
 export class CredentialsClient {
@@ -29,6 +30,16 @@ export class CredentialsClient {
   constructor(props: CredentialsClientProps) {
     if (props.region !== undefined) {
       this.region = props.region;
+    }
+    let awsClientTimeoutOptions:
+      | { connectionTimeout: number; requestTimeout: number; throwOnRequestTimeout: boolean }
+      | undefined;
+    if (props.awsClientTimeout) {
+      awsClientTimeoutOptions = {
+        connectionTimeout: props.awsClientTimeout,
+        requestTimeout: props.awsClientTimeout,
+        throwOnRequestTimeout: true,
+      };
     }
     if (props.proxyServer) {
       info('Configuring proxy handler for STS client');
@@ -45,7 +56,12 @@ export class CredentialsClient {
       this.requestHandler = new NodeHttpHandler({
         httpsAgent: handler,
         httpAgent: handler,
+        ...awsClientTimeoutOptions,
       });
+    } else {
+      if (awsClientTimeoutOptions !== undefined) {
+        this.requestHandler = new NodeHttpHandler({ ...awsClientTimeoutOptions });
+      }
     }
     if (props.stsEndpoint) {
       this.stsEndpoint = props.stsEndpoint;
