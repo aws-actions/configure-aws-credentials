@@ -46473,7 +46473,7 @@ var require_dist_cjs16 = __commonJS({
       Region: { type: "builtInParams", name: "region" },
       UseDualStack: { type: "builtInParams", name: "useDualstackEndpoint" }
     };
-    var version = "3.1184.0";
+    var version = "3.1188.0";
     var packageInfo = {
       version
     };
@@ -47197,9 +47197,9 @@ var require_dist_cjs16 = __commonJS({
       n05,
       _ARWWIR2,
       0,
-      [_RA2, _RSN2, _WIT2, _PI2, _PA2, _P2, _DS2, _MSTS2],
-      [0, 0, [() => clientTokenType2, 0], 0, () => policyDescriptorListType2, 0, 1, 1],
-      3
+      [_RA2, _WIT2, _RSN2, _PI2, _PA2, _P2, _DS2, _MSTS2],
+      [0, [() => clientTokenType2, 0], 0, 0, () => policyDescriptorListType2, 0, 1, 1],
+      2
     ];
     var AssumeRoleWithWebIdentityResponse$2 = [
       3,
