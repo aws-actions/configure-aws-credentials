@@ -29,7 +29,7 @@
     "markdownlint-cli": "^0.50.1",
     "memfs": "^4.80.1",
     "standard-version": "^9.5.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "5.1.2"
   },
   "dependencies": {
