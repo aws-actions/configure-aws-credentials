@@ -93,7 +93,7 @@ inputs:
     description: When enabled, this option will check if there are already valid credentials in the environment. If there are, new credentials will not be fetched. If there are not, the action will run as normal.
   allowed-account-ids:
     required: false
-    description: An option comma-delimited list of expected AWS account IDs. The action will fail if we receive credentials for the wrong account.
+    description: An optional comma-delimited list of expected AWS account IDs. The action will fail if we receive credentials for the wrong account.
   force-skip-oidc:
     required: false
     description: When enabled, this option will skip using GitHub OIDC provider even if the id-token permission is set. This is sometimes useful when using IAM instance credentials.
@@ -116,6 +116,8 @@ inputs:
 outputs:
   aws-account-id:
     description: The AWS account ID for the provided credentials
+  authenticated-arn:
+    description: The ARN of the authenticated IAM principal (IAM user or assumed role)
   aws-access-key-id:
     description: The AWS access key ID for the provided credentials
   aws-secret-access-key:
