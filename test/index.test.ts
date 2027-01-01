@@ -632,6 +632,28 @@ describe('Configure AWS Credentials', {}, () => {
       await run();
       expect(core.setFailed).toHaveBeenCalled();
     });
+
+    it('logs an OIDC hint when role-to-assume is set but id-token permission is absent', {}, async () => {
+      delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+      vi.mocked(core.getInput).mockImplementation(
+        mocks.getInput({
+          'role-to-assume': 'arn:aws:iam::111111111111:role/MY-ROLE',
+          'aws-region': 'fake-region-1',
+          'retry-max-attempts': '1',
+        }),
+      );
+      mockedSTSClient.on(AssumeRoleCommand).resolvesOnce(mocks.outputs.STS_CREDENTIALS);
+      mockedSTSClient.on(GetCallerIdentityCommand).resolves({ ...mocks.outputs.GET_CALLER_IDENTITY });
+      // biome-ignore lint/suspicious/noExplicitAny: any required to mock private method
+      vi.spyOn(CredentialsClient.prototype as any, 'loadCredentials').mockResolvedValue({
+        accessKeyId: 'AMBIENTKEY',
+      });
+      await run();
+      expect(core.info).toHaveBeenCalledWith(
+        expect.stringContaining('It looks like you might be trying to authenticate with OIDC'),
+      );
+      expect(core.setFailed).not.toHaveBeenCalled();
+    });
     it("gets new creds if told to reuse existing but they're invalid", {}, async () => {
       vi.mocked(core.getInput).mockImplementation(mocks.getInput(mocks.USE_EXISTING_CREDENTIALS_INPUTS));
       mockedSTSClient.on(GetCallerIdentityCommand).rejects();
