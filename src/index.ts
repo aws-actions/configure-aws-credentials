@@ -20,7 +20,7 @@ import { writeProfileFiles } from './profileManager';
 
 const DEFAULT_ROLE_DURATION = 3600; // One hour (seconds)
 const ROLE_SESSION_NAME = 'GitHubActions';
-const REGION_REGEX = /^[a-z0-9-]+$/g;
+const REGION_REGEX = /^[a-z0-9-]+$/;
 const ROLE_SESSION_NAME_REGEX = /^[\w+=,.@-]*$/;
 
 export async function run() {
@@ -134,7 +134,7 @@ export async function run() {
       unsetCredentials(outputEnvCredentials);
     }
 
-    if (!region.match(REGION_REGEX)) {
+    if (!REGION_REGEX.test(region)) {
       throw new Error(`Region is not valid: ${region}`);
     }
 

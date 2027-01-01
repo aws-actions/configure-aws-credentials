@@ -254,20 +254,16 @@ export function reset() {
 }
 
 export function verifyKeys(creds: Partial<Credentials> | undefined) {
-  if (!creds) {
+  if (!creds?.AccessKeyId || !creds.SecretAccessKey) {
     return false;
   }
-  if (creds.AccessKeyId) {
-    if (SPECIAL_CHARS_REGEX.test(creds.AccessKeyId)) {
-      core.debug('AccessKeyId contains special characters.');
-      return false;
-    }
+  if (SPECIAL_CHARS_REGEX.test(creds.AccessKeyId)) {
+    core.debug('AccessKeyId contains special characters.');
+    return false;
   }
-  if (creds.SecretAccessKey) {
-    if (SPECIAL_CHARS_REGEX.test(creds.SecretAccessKey)) {
-      core.debug('SecretAccessKey contains special characters.');
-      return false;
-    }
+  if (SPECIAL_CHARS_REGEX.test(creds.SecretAccessKey)) {
+    core.debug('SecretAccessKey contains special characters.');
+    return false;
   }
   return true;
 }

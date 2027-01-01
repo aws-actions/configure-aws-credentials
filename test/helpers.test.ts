@@ -67,14 +67,18 @@ describe('Configure AWS Credentials helpers', {}, () => {
     expect(core.exportVariable).toHaveBeenCalledTimes(3);
   });
   it('can unset credentials', {}, () => {
-    const env = process.env;
-    helpers.unsetCredentials();
-    expect(process.env.AWS_ACCESS_KEY_ID).toBeUndefined;
-    expect(process.env.AWS_SECRET_ACCESS_KEY).toBeUndefined;
-    expect(process.env.AWS_SESSION_TOKEN).toBeUndefined;
-    expect(process.env.AWS_REGION).toBeUndefined;
-    expect(process.env.AWS_DEFAULT_REGION).toBeUndefined;
-    process.env = env;
+    vi.spyOn(core, 'exportVariable').mockImplementation(() => {});
+    process.env.AWS_ACCESS_KEY_ID = 'OLDKEY';
+    process.env.AWS_SECRET_ACCESS_KEY = 'OLDSECRET';
+    process.env.AWS_SESSION_TOKEN = 'OLDTOKEN';
+    process.env.AWS_REGION = 'us-east-1';
+    process.env.AWS_DEFAULT_REGION = 'us-east-1';
+    helpers.unsetCredentials(true);
+    expect(core.exportVariable).toHaveBeenCalledWith('AWS_ACCESS_KEY_ID', '');
+    expect(core.exportVariable).toHaveBeenCalledWith('AWS_SECRET_ACCESS_KEY', '');
+    expect(core.exportVariable).toHaveBeenCalledWith('AWS_SESSION_TOKEN', '');
+    expect(core.exportVariable).toHaveBeenCalledWith('AWS_REGION', '');
+    expect(core.exportVariable).toHaveBeenCalledWith('AWS_DEFAULT_REGION', '');
   });
   it(`won't output credentials to env if told not to`, {}, () => {
     vi.spyOn(core, 'setOutput').mockImplementation(() => {});
@@ -96,6 +100,38 @@ describe('Configure AWS Credentials helpers', {}, () => {
     expect(helpers.verifyKeys({ AccessKeyId: 'AKIATEST', SecretAccessKey: 'secretkey' })).toBe(true);
     expect(helpers.verifyKeys({ AccessKeyId: 'AKIA!@#$', SecretAccessKey: 'secret' })).toBe(false);
     expect(helpers.verifyKeys(undefined)).toBe(false);
+  });
+
+  it('rejects credentials with missing key fields', {}, () => {
+    expect(helpers.verifyKeys({})).toBe(false);
+    expect(helpers.verifyKeys({ AccessKeyId: 'AKIATEST' })).toBe(false);
+    expect(helpers.verifyKeys({ SecretAccessKey: 'secretkey' })).toBe(false);
+  });
+
+  it('builds a custom user agent from GitHub env vars', {}, () => {
+    process.env.GITHUB_ACTION = 'myaction';
+    process.env.GITHUB_RUN_ID = '123456789';
+    process.env.GITHUB_RUN_ATTEMPT = '1';
+    const ua = helpers.buildCustomUserAgent();
+    expect(ua[0]).toEqual(['configure-aws-credentials-for-github-actions']);
+    expect(ua).toContainEqual(['md', 'action#myaction']);
+    expect(ua).toContainEqual(['md', 'run_id#123456789']);
+    expect(ua).toContainEqual(['md', 'attempt#1']);
+    expect(core.warning).not.toHaveBeenCalled();
+    delete process.env.GITHUB_ACTION;
+    delete process.env.GITHUB_RUN_ID;
+    delete process.env.GITHUB_RUN_ATTEMPT;
+  });
+
+  it('warns and omits user agent fields with unexpected format', {}, () => {
+    process.env.GITHUB_ACTION = 'valid-action';
+    process.env.GITHUB_RUN_ID = 'not-a-number';
+    const ua = helpers.buildCustomUserAgent();
+    expect(ua).toContainEqual(['md', 'action#valid-action']);
+    expect(ua.find(([k]) => k === 'md' && String(k).includes('run_id'))).toBeUndefined();
+    expect(core.warning).toHaveBeenCalledWith(expect.stringContaining('GITHUB_RUN_ID'));
+    delete process.env.GITHUB_ACTION;
+    delete process.env.GITHUB_RUN_ID;
   });
 
   it('translates environment variables', {}, () => {
@@ -124,6 +160,15 @@ describe('Configure AWS Credentials helpers', {}, () => {
     expect(core.info).not.toHaveBeenCalledWith('Translating ROLE_TO_ASSUME to input role-to-assume');
     delete process.env.ROLE_TO_ASSUME;
     delete process.env['INPUT_ROLE-TO-ASSUME'];
+  });
+
+  it('HTTPS_PROXY takes precedence and overwrites an existing HTTP_PROXY', {}, () => {
+    process.env.HTTP_PROXY = 'http://old-proxy:3128';
+    process.env.HTTPS_PROXY = 'https://new-proxy:8080';
+    helpers.translateEnvVariables();
+    expect(process.env.HTTP_PROXY).toBe('https://new-proxy:8080');
+    delete process.env.HTTP_PROXY;
+    delete process.env.HTTPS_PROXY;
   });
 
   it('handles getBooleanInput correctly', {}, () => {
@@ -356,6 +401,101 @@ describe('Configure AWS Credentials helpers', {}, () => {
         fs.symlinkSync('/real', '/home/.aws');
         expect(() => helpers.mkdir('/home/.aws', 0o700)).toThrow(/Refusing .* \(.* symbolic link\)/);
       });
+    });
+  });
+
+  describe('buildCustomUserAgent', {}, () => {
+    it('always includes the action prefix as the first token', {}, () => {
+      const ua = helpers.buildCustomUserAgent();
+      expect(ua[0]).toEqual(['configure-aws-credentials-for-github-actions']);
+    });
+
+    it('appends well-formed GitHub env metadata as md tokens', {}, () => {
+      process.env.GITHUB_ACTION = '__self';
+      process.env.GITHUB_RUN_ID = '12345678';
+      process.env.GITHUB_RUN_ATTEMPT = '2';
+      const ua = helpers.buildCustomUserAgent();
+      expect(ua).toContainEqual(['md', 'action#__self']);
+      expect(ua).toContainEqual(['md', 'run_id#12345678']);
+      expect(ua).toContainEqual(['md', 'attempt#2']);
+      delete process.env.GITHUB_ACTION;
+      delete process.env.GITHUB_RUN_ID;
+      delete process.env.GITHUB_RUN_ATTEMPT;
+    });
+
+    it('omits tokens whose env var is undefined', {}, () => {
+      delete process.env.GITHUB_ACTION;
+      delete process.env.GITHUB_RUN_ID;
+      delete process.env.GITHUB_RUN_ATTEMPT;
+      const ua = helpers.buildCustomUserAgent();
+      expect(ua).toHaveLength(1);
+    });
+
+    it('warns and omits tokens whose env var has an unexpected format', {}, () => {
+      vi.spyOn(core, 'warning').mockImplementation(() => {});
+      process.env.GITHUB_RUN_ID = 'not-a-number';
+      const ua = helpers.buildCustomUserAgent();
+      expect(ua.some(([, v]) => v?.startsWith('run_id#'))).toBe(false);
+      expect(core.warning).toHaveBeenCalledWith(expect.stringContaining('GITHUB_RUN_ID'));
+      delete process.env.GITHUB_RUN_ID;
+    });
+  });
+
+  describe('toCredentialIdentity', {}, () => {
+    it('converts STS Credentials to AwsCredentialIdentity', {}, () => {
+      const result = helpers.toCredentialIdentity({
+        AccessKeyId: 'AKIATEST',
+        SecretAccessKey: 'secret',
+        SessionToken: 'token',
+      });
+      expect(result).toEqual({ accessKeyId: 'AKIATEST', secretAccessKey: 'secret', sessionToken: 'token' });
+    });
+
+    it('omits sessionToken when not provided', {}, () => {
+      const result = helpers.toCredentialIdentity({ AccessKeyId: 'AKIATEST', SecretAccessKey: 'secret' });
+      expect(result).toEqual({ accessKeyId: 'AKIATEST', secretAccessKey: 'secret' });
+      expect(result).not.toHaveProperty('sessionToken');
+    });
+
+    it('returns undefined when AccessKeyId is missing', {}, () => {
+      expect(helpers.toCredentialIdentity({ SecretAccessKey: 'secret' })).toBeUndefined();
+    });
+
+    it('returns undefined when SecretAccessKey is missing', {}, () => {
+      expect(helpers.toCredentialIdentity({ AccessKeyId: 'AKIATEST' })).toBeUndefined();
+    });
+
+    it('returns undefined for undefined input', {}, () => {
+      expect(helpers.toCredentialIdentity(undefined)).toBeUndefined();
+    });
+  });
+
+  describe('exportAccountId', {}, () => {
+    beforeEach(() => {
+      vi.spyOn(core, 'setOutput').mockImplementation(() => {});
+      vi.spyOn(core, 'setSecret').mockImplementation(() => {});
+    });
+
+    it('sets aws-account-id and authenticated-arn as step outputs', {}, () => {
+      helpers.exportAccountId({ Account: '123456789012', Arn: 'arn:aws:iam::123456789012:user/test' });
+      expect(core.setOutput).toHaveBeenCalledWith('aws-account-id', '123456789012');
+      expect(core.setOutput).toHaveBeenCalledWith('authenticated-arn', 'arn:aws:iam::123456789012:user/test');
+    });
+
+    it('returns the account ID', {}, () => {
+      const result = helpers.exportAccountId({ Account: '123456789012', Arn: 'arn:aws:iam::123456789012:user/test' });
+      expect(result).toBe('123456789012');
+    });
+
+    it('masks account ID and ARN as secrets when maskAccountId is true', {}, () => {
+      helpers.exportAccountId({ Account: '123456789012', Arn: 'arn:aws:iam::123456789012:user/test' }, true);
+      expect(core.setSecret).toHaveBeenCalledWith('123456789012');
+      expect(core.setSecret).toHaveBeenCalledWith('arn:aws:iam::123456789012:user/test');
+    });
+
+    it('does not mask when maskAccountId is false', {}, () => {
+      helpers.exportAccountId({ Account: '123456789012', Arn: 'arn:aws:iam::123456789012:user/test' }, false);
+      expect(core.setSecret).not.toHaveBeenCalled();
     });
   });
 });
